@@ -131747,8 +131747,8 @@ case 1:return A.n(q,r)}})
 return A.o($async$iD,r)},
 kc(a,b){switch(a){case"GOOGLE_CLIENT_ID":return"325415234543-menqofjbigrju70tbi7oab4p5ath82lc.apps.googleusercontent.com"
 case"GOOGLE_CLIENT_SECRET":return"***REMOVED***"
-case"GOOGLE_REDIRECT_URI":return"http://localhost:8080/auth/callback"
-case"API_BASE_URL":return"http://192.168.0.101:8000"
+case"GOOGLE_REDIRECT_URI":return"https://scholar-mate-nine.vercel.app/auth/callback"
+case"API_BASE_URL":return"https://scholarmate-fc1r.onrender.com"
 case"SUPABASE_URL":return"https://rqyzgfgdsedvohxyyqho.supabase.co"
 case"SUPABASE_ANON_KEY":return"***REMOVED***"
 default:return b}},
