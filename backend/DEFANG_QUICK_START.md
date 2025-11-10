@@ -44,6 +44,8 @@ defang config set GROQ_API_KEY="***REMOVED***"
 defang config set ENCRYPTION_KEY="***REMOVED***"
 
 defang config set DEEPSEEK_API_KEY="yourdummykey"
+
+defang config set HUGGINGFACE_TOKEN=***REMOVED***
 ```
 
 ## 5. Deploy!
