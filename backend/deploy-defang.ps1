@@ -12,7 +12,8 @@ Write-Host ""
 try {
     $null = Get-Command defang -ErrorAction Stop
     Write-Host "✓ Defang CLI found" -ForegroundColor Green
-} catch {
+}
+catch {
     Write-Host "❌ Defang CLI not found!" -ForegroundColor Red
     Write-Host ""
     Write-Host "Please install it first:"
@@ -25,7 +26,8 @@ try {
 try {
     defang whoami 2>$null | Out-Null
     Write-Host "✓ Logged in to Defang" -ForegroundColor Green
-} catch {
+}
+catch {
     Write-Host ""
     Write-Host "Not logged in to Defang. Logging in..."
     defang login
@@ -44,7 +46,8 @@ function Check-Secret {
     try {
         defang config get $SecretName 2>$null | Out-Null
         Write-Host "✓ Found: $SecretName" -ForegroundColor Green
-    } catch {
+    }
+    catch {
         Write-Host "❌ Missing: $SecretName" -ForegroundColor Red
         $script:MissingSecrets = $true
     }
@@ -55,9 +58,25 @@ Check-Secret "SUPABASE_KEY"
 Check-Secret "SUPABASE_SERVICE_KEY"
 Check-Secret "GOOGLE_CLIENT_ID"
 Check-Secret "GOOGLE_CLIENT_SECRET"
+Check-Secret "JWT_SECRET"
 Check-Secret "PINECONE_API_KEY"
+Check-Secret "HUGGINGFACEHUB_API_TOKEN"
 Check-Secret "GROQ_API_KEY"
 Check-Secret "ENCRYPTION_KEY"
+
+# UNCOMMENT AND RUN ONCE TO SET SECRETS
+# Write-Host "Setting secrets..." -ForegroundColor Yellow
+# defang config set SUPABASE_URL="https://rqyzgfgdsedvohxyyqho.supabase.co"
+# defang config set SUPABASE_KEY="***REMOVED***"
+# defang config set SUPABASE_SERVICE_KEY="***REMOVED***"
+# defang config set GOOGLE_CLIENT_ID="325415234543-menqofjbigrju70tbi7oab4p5ath82lc.apps.googleusercontent.com"
+# defang config set GOOGLE_CLIENT_SECRET="***REMOVED***"
+# defang config set JWT_SECRET="***REMOVED***"
+# defang config set PINECONE_API_KEY="***REMOVED***"
+# defang config set HUGGINGFACEHUB_API_TOKEN="***REMOVED***"
+# defang config set GROQ_API_KEY="***REMOVED***"
+# defang config set ENCRYPTION_KEY="***REMOVED***"
+# defang config set OPENROUTER_API_KEY="***REMOVED***"
 
 Write-Host ""
 
