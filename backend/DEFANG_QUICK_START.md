@@ -35,17 +35,15 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 # Set all required secrets
 defang config set SUPABASE_URL="https://rqyzgfgdsedvohxyyqho.supabase.co"
 defang config set SUPABASE_KEY="***REMOVED***"
-defang config set SUPABASE_SERVICE_KEY="***REMOVED***
-"
+defang config set SUPABASE_SERVICE_KEY="***REMOVED***"
 defang config set GOOGLE_CLIENT_ID="325415234543-menqofjbigrju70tbi7oab4p5ath82lc.apps.googleusercontent.com"
 defang config set GOOGLE_CLIENT_SECRET="***REMOVED***"
+defang config set JWT_SECRET="***REMOVED***"
 defang config set PINECONE_API_KEY="***REMOVED***"
+defang config set HUGGINGFACEHUB_API_TOKEN="***REMOVED***"
 defang config set GROQ_API_KEY="***REMOVED***"
 defang config set ENCRYPTION_KEY="***REMOVED***"
-
-defang config set DEEPSEEK_API_KEY="yourdummykey"
-
-defang config set HUGGINGFACEHUB_API_TOKEN=***REMOVED***
+defang config set OPENROUTER_API_KEY="***REMOVED***"
 ```
 
 ## 5. Deploy!
