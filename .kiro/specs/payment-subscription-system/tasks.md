@@ -369,7 +369,7 @@
   - Add TODO comments for real gateway credentials
   - _Requirements: 10.5_
 
-- [x] 14.2 Update frontend dart_defines.json.template
+- [x] 14.2 Update frontend dart_defines.example.json
 
 
   - Add PAYMENT_ENABLED, PREMIUM_PRICE, PREMIUM_CURRENCY

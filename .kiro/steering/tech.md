@@ -65,7 +65,7 @@ uv run pytest                      # Run tests
 Configuration files (never commit):
 - `backend/.env` - Backend config (traditional .env)
 - `frontend/dart_defines.json` - Frontend config (compile-time)
-- Templates: `backend/.env.template`, `frontend/dart_defines.json.template`
+- Templates: `backend/.env.template`, `frontend/dart_defines.example.json`
 
 ## API Endpoints (when backend running)
 

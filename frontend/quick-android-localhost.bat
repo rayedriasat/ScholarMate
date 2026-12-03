@@ -9,7 +9,7 @@ echo.
 
 if not exist "dart_defines.json" (
     echo ERROR: dart_defines.json not found!
-    echo Please create it: copy dart_defines.json.template dart_defines.json
+    echo Please create it: copy dart_defines.example.json dart_defines.json
     pause
     exit /b 1
 )

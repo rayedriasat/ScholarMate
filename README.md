@@ -105,7 +105,7 @@ Create the database with [`backend/schema_exports/scholarmate_schema.sql`](backe
 
 ```bash
 cd frontend
-cp dart_defines.json.template dart_defines.json   # Google client IDs, backend URL, Supabase URL and anon key
+cp dart_defines.example.json dart_defines.json   # Google client IDs, backend URL, Supabase URL and anon key
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 ```
