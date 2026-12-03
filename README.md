@@ -1,327 +1,171 @@
+<div align="center">
+
+<img src="frontend/assets/scholarmate_logo.png" alt="ScholarMate logo" width="110">
+
 # ScholarMate
 
-An offline-first, Google-Drive-backed AI research workspace for managing PDFs and Markdown files with annotation, scanning/OCR, read-aloud, semantic search (RAG), sharing, and realtime collaboration.
+**An offline-first AI research workspace built on your own Google Drive.**
 
-# PreBuilt
-This google drive folder has apk and windows version already built:
-https://drive.google.com/drive/u/5/folders/1KdOQt7_gGBRBcxs2OPsXatOpzClblLIM
+Read, annotate, scan and discuss your papers, and ask questions across your whole library with retrieval-augmented generation (RAG). Your files stay in *your* Drive.
 
-and Live hosted web version: https://scholarmate.northsouth.app
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![Pinecone](https://img.shields.io/badge/Vector%20DB-Pinecone-000000)](https://www.pinecone.io)
+[![Platforms](https://img.shields.io/badge/platforms-Web%20%C2%B7%20Android%20%C2%B7%20Windows-informational)](#run-the-app)
 
-## 🚀 Quick Setup & Installation
+**[Live web app](https://scholarmate.northsouth.app)** · **[API docs](https://api-scholarmate.northsouth.app/docs)** · **[Prebuilt APK and Windows build](https://drive.google.com/drive/u/5/folders/1KdOQt7_gGBRBcxs2OPsXatOpzClblLIM)**
+
+</div>
+
+---
+
+## Why ScholarMate?
+
+Research tools usually make you choose: a cloud service that locks your library into its own storage, or a local PDF reader with no search, AI or collaboration. ScholarMate takes neither route:
+
+- **You own the files.** Every document lives in your Google Drive. ScholarMate stores only metadata, annotations and search indexes.
+- **It works offline.** A local Drift (SQLite) cache keeps browsing, reading, annotating and note-taking available without a connection, and syncs once you are back online.
+- **AI that knows your library.** Documents are chunked, embedded and indexed so you can chat with one paper or with your whole collection, with answers grounded in retrieved passages.
+- **Built for teams.** Share files with roles, annotate together in real time, and see who else is reading.
+
+## Features
+
+| Area | What you can do |
+|---|---|
+| **Library** | Browse and organise Drive folders, tag documents, advanced metadata search, split-view reading |
+| **Reading** | High-performance PDF viewer, Markdown editor and viewer, read-aloud (TTS) |
+| **Annotation** | Highlights, underlines, comments and freehand drawing, synced across devices |
+| **Capture** | Camera document scanner with OCR (Tesseract on-device, server OCR as a fallback) and structured text extraction |
+| **AI assistant** | Chat with a single file or the full library (RAG), notebook studio, auto-generated flashcards and quizzes, citation generator |
+| **Collaboration** | Viewer and editor roles, public view-only links, live annotation sync and presence via Supabase Realtime |
+| **Platform** | One Flutter codebase for Web, Android and Windows; pluggable AI providers with bring-your-own API keys |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["Flutter client (Web · Android · Windows)"]
+    UI[Screens & widgets] --> SVC[Services]
+    SVC --> DRIFT[(Drift / SQLite<br/>offline cache)]
+    SVC --> OCRL[On-device OCR<br/>Tesseract]
+  end
+
+  SVC -- "Drive API" --> GD[(Google Drive<br/>user-owned files)]
+  SVC -- "REST" --> API
+  SVC -- "Realtime channels" --> SB
+
+  subgraph Backend["FastAPI backend"]
+    API[Routers: auth, drive, annotations,<br/>ocr, ai, search, sharing, ...] --> RAG[RAG indexer & query service]
+    RAG --> EMB[bge-small-en-v1.5<br/>embeddings]
+    RAG --> PC[(Pinecone<br/>vector index)]
+    API --> LLM[LLM provider layer<br/>Groq · OpenAI · Anthropic · ...]
+  end
+
+  API --> SB[(Supabase<br/>Postgres + RLS + Realtime)]
+```
+
+**RAG pipeline.** PDFs are extracted page by page, split into ~400-character chunks with LangChain text splitters, embedded with a locally bundled `bge-small-en-v1.5` model, and upserted to Pinecone with per-user filters. At query time the top-k chunks for the selected documents are retrieved and passed to the configured LLM, and the answer is returned with its sources.
+
+**Offline-first sync.** The client treats its local Drift database as the working copy. Changes made offline (annotations, notes, tags) are queued and reconciled with Supabase when connectivity returns.
+
+## Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Client | Flutter, Provider, Drift, Syncfusion PDF viewer, pdfx, flutter_tts, camera and Tesseract OCR, supabase_flutter |
+| Backend | FastAPI, uv, LangChain, sentence-transformers, Pinecone, pypdf, pytesseract, cryptography (Fernet) |
+| AI providers | Groq (default), OpenAI, Anthropic and others through a provider abstraction |
+| Data and infrastructure | Supabase Postgres with row-level security and Realtime, Google Drive API, Docker, Render and Defang deploy configs |
+
+## Getting started
 
 ### Prerequisites
 
-- **Flutter SDK** (3.0+): [Install Flutter](https://docs.flutter.dev/get-started/install)
-- **Python** (3.10+): [Install Python](https://www.python.org/downloads/)
-- **uv** package manager: [Install uv](https://docs.astral.sh/uv/)
-- **Google Cloud Console** account for OAuth credentials
-- **Supabase** account (free tier)
-- **Java JDK** (for Android): Use Android Studio JDK (not JDK 25)
+- Flutter SDK 3.x and Python 3.12+ with [uv](https://docs.astral.sh/uv/)
+- A Google Cloud project with the Drive API and OAuth credentials (web, Android)
+- A Supabase project (free tier works) and a Pinecone index
+- An LLM API key (a free Groq key is enough)
+- For Android builds: the JDK bundled with Android Studio
 
-### 1. Backend Setup
+### 1. Backend
 
 ```bash
 cd backend
-
-# (Optional) Copy environment template if .env doesn't exist
-# cp ../backend.env.template .env
-
-# Edit .env with your credentials:
-# - Supabase URL and keys
-# - Google OAuth credentials
-# - AI provider API keys
-# - Generate encryption key: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-
-# Install dependencies and run
+cp ../backend.env.template .env      # fill in Supabase, Google OAuth, Pinecone and LLM keys
+# Generate the token-encryption key:
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 uv sync
-uv run run.py
+uv run run.py                        # http://localhost:8000  (Swagger UI at /docs)
 ```
 
-Backend will be available at `http://localhost:8000`
+Create the database with [`backend/schema_exports/scholarmate_schema.sql`](backend/schema_exports/scholarmate_schema.sql) in the Supabase SQL editor, then enable Realtime on the collaboration tables.
 
-### 2. Frontend Setup
+### 2. Frontend
 
 ```bash
 cd frontend
-
-# (Optional) Copy dart-defines template if dart_defines.json doesn't exist
-# cp dart_defines.json.template dart_defines.json
-
-# Edit dart_defines.json with your credentials:
-# - Google OAuth credentials
-# - Backend API URL (http://localhost:8000 for local development)
-# - Supabase URL and anon key
-
-# Install dependencies
+cp dart_defines.json.template dart_defines.json   # Google client IDs, backend URL, Supabase URL and anon key
 flutter pub get
-
-# Generate code (if needed)
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-### 3. Run the App
-
-**Web (Chrome):**
-```bash
-flutter run -d chrome --web-port=8001 --dart-define-from-file=dart_defines.json
-```
-
-**Web (Edge):**
-```bash
-flutter run -d edge --web-port=8001 --dart-define-from-file=dart_defines.json
-```
-
-**Android (with backend connection):**
-```bash
-# First, reverse the port to connect to localhost backend
-adb reverse tcp:8000 tcp:8000
-
-# Then run the app
-flutter run --dart-define-from-file=dart_defines.json
-```
-
-**Windows/Desktop:**
-```bash
-flutter run --dart-define-from-file=dart_defines.json
-```
-
-### 4. Build for Production
-
-**Web:**
-```bash
-flutter build web --dart-define-from-file=dart_defines_defang.json
-```
-
-**Android APK:**
-```bash
-flutter build apk --release --dart-define-from-file=dart_defines_defang.json
-```
-
-### 5. Get Android SHA1 Key (for Google OAuth)
+### Run the app
 
 ```bash
-# Set JAVA_HOME to Android Studio JDK (not JDK 25)
-# Windows: Set environment variable
-# JAVA_HOME = C:\Program Files\Android\Android Studio\jbr
-
-cd frontend/android
-./gradlew signingReport
+flutter run -d chrome --web-port=8001 --dart-define-from-file=dart_defines.json   # Web
+flutter run -d windows --dart-define-from-file=dart_defines.json                  # Windows
+adb reverse tcp:8000 tcp:8000 && flutter run --dart-define-from-file=dart_defines.json   # Android against a local backend
 ```
 
-## 🎯 Vision
-
-ScholarMate empowers researchers to:
-- **Own their files**: All documents stored in your Google Drive
-- **Work offline**: Full functionality without internet connection
-- **AI-powered search**: Semantic search with RAG over your document library
-- **Collaborate in realtime**: Share and annotate documents with your team
-- **Stay cost-free**: Built entirely on free-tier services
-
-## 🏗️ Architecture
-
-```
-ScholarMate (Monorepo)
-├── frontend/          # Flutter cross-platform client
-│   ├── lib/
-│   │   ├── models/    # Data models
-│   │   ├── services/  # Business logic services
-│   │   ├── screens/   # UI screens
-│   │   └── widgets/   # Reusable UI components
-│   └── ...
-├── backend/           # FastAPI backend service
-│   ├── app/
-│   │   ├── routers/   # API route handlers
-│   │   ├── services/  # Business logic
-│   │   ├── models/    # Data models
-│   │   └── utils/     # Utility functions
-│   └── pyproject.toml
-└── README.md
-```
-
-### Tech Stack
-
-**Frontend (Flutter)**
-- Local cache: `drift` (cross-platform including web)
-- PDF viewer: `syncfusion_flutter_pdfviewer`
-- Text-to-speech: `flutter_tts`
-- Camera/scanner: Flutter camera plugins
-
-**Backend (FastAPI)**
-- Package manager: `uv` + `pyproject.toml`
-- OCR: Tesseract or EasyOCR
-- Vector DB: ChromaDB (self-hosted)
-- AI: Pluggable provider layer (OpenRouter, OpenAI, Claude, Gemini, Grok)
-
-**Infrastructure**
-- Metadata DB: Supabase PostgreSQL (free tier)
-- File storage: Google Drive (user-owned)
-- Realtime: Supabase Realtime (free tier)
-
-## 🌐 Deploy to Vercel (Web Only)
-
-Deploy the prebuilt Flutter web app to Vercel:
+### Build for release
 
 ```bash
-# Build the web app locally
-cd frontend
-flutter build web --release --web-renderer canvaskit
-
-# Commit the build folder (it's force-included in git)
-cd ..
-git add frontend/build/web
-git commit -m "Build web app for deployment"
-git push
-
-# Deploy to Vercel
-vercel --prod
+flutter build web --release --dart-define-from-file=dart_defines.json
+flutter build apk --release --dart-define-from-file=dart_defines.json
 ```
 
-**Setup**:
-1. Set environment variables in Vercel dashboard (see `.env.vercel.example`)
-2. Update `GOOGLE_REDIRECT_URI` to your Vercel URL
-3. Add Vercel URL to Google OAuth authorized redirect URIs
+Need the Android SHA-1 for Google OAuth? Run `./gradlew signingReport` inside `frontend/android`.
 
-**Documentation**: See [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) for complete guide
-- 🚀 First deployment: [FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md)
-- ⚡ Quick start: [VERCEL_QUICK_START.md](VERCEL_QUICK_START.md)
-- 📚 Full guide: [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)
-- 📋 Quick reference: [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
+## Repository layout
 
-The app automatically detects Vercel and fetches config from the serverless function
+```text
+ScholarMate/
+├── frontend/                 Flutter client
+│   └── lib/
+│       ├── database/         Drift schema (offline cache, notebooks, chat)
+│       ├── services/         Drive, sync, annotations, AI chat, OCR, realtime, TTS
+│       ├── screens/          PDF workspace, notebook studio, scanner, search, ...
+│       └── widgets/
+├── backend/                  FastAPI service
+│   ├── app/routers/          REST endpoints, one module per domain
+│   ├── app/services/         RAG indexer and query, Pinecone, Drive, OCR, encryption
+│   ├── models/               Bundled bge-small-en-v1.5 embedding model
+│   └── schema_exports/       Supabase SQL schema
+└── .kiro/specs/              Requirements, design and task specs (incl. offline RAG)
 ```
 
-## 📝 Configuration Details
+## Security
 
-### Google OAuth Setup
+- OAuth refresh tokens and user API keys are encrypted at rest (Fernet).
+- Supabase row-level security scopes every row to its owner and collaborators.
+- Documents never leave Google Drive; the backend keeps only derived data (metadata, annotations, embeddings).
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing
-3. Enable Google Drive API
-4. Configure OAuth consent screen
-5. Create OAuth 2.0 credentials:
-   - Web application (for backend)
-   - iOS (for iOS app)
-   - Android (for Android app)
-6. Add authorized redirect URIs:
-   - `http://localhost:8080/auth/callback` (development)
-   - Your production URLs
-7. Request `drive.file` scope for app folder access
-8. Copy Client ID and Client Secret to your `.env` files
+## Roadmap
 
-### Supabase Setup
+- [ ] Fully on-device RAG (local embeddings and a quantised LLM) for AI chat without a connection; the design is in [`.kiro/specs/offline-rag`](.kiro/specs/offline-rag/design.md)
+- [ ] iOS and macOS builds
+- [ ] Broader automated test coverage for sync and collaboration
 
-1. Create a new project at [Supabase](https://supabase.com/)
-2. Go to Project Settings → API
-3. Copy the following to your `.env` files:
-   - Project URL → `SUPABASE_URL`
-   - `anon` `public` key → `SUPABASE_KEY` / `SUPABASE_ANON_KEY`
-   - `service_role` `secret` key → `SUPABASE_SERVICE_KEY`
-4. Run the database schema from `.kiro/specs/scholarmate/design.md`
-5. Enable Realtime for required tables
+## Team
 
-## 📋 Features
+Built at North South University by:
 
-### Core Features
-- ✅ **Google OAuth Authentication**: Secure sign-in with Google
-- ✅ **Google Drive Integration**: All files stored in your Drive
-- ✅ **Offline-First**: Full functionality without internet
-- ✅ **PDF Viewing**: High-performance PDF rendering
-- ✅ **Annotations**: Highlight, underline, and comment on PDFs
-- ✅ **Document Scanning**: Camera-based OCR for paper documents
-- ✅ **AI Chat**: Semantic search with RAG over your library
-- ✅ **Read Aloud**: Text-to-speech for PDFs
-- ✅ **Sharing**: Role-based permissions (Viewer/Editor)
-- ✅ **Public Links**: View-only sharing without authentication
-- ✅ **Realtime Collaboration**: Live annotations and file operations
-- ✅ **Presence Tracking**: See who's viewing documents
+- **Rayed Riasat Rabbi** ([@rayedriasat](https://github.com/rayedriasat)): project lead
+- **Barshon Basak** ([@barshon-basak](https://github.com/barshon-basak))
+- **Jawadul Karim Tanzim** ([@tanzim12911](https://github.com/tanzim12911))
+- [@MezbahSaif](https://github.com/MezbahSaif)
 
-### Development Phases
+## Acknowledgements
 
-The project follows an incremental development approach with 18 testable phases:
-
-1. Foundation & Authentication
-2. Drive Integration & File Browsing
-3. Offline Foundation & Local Cache
-4. PDF Viewing
-5. PDF Annotations
-6. Backend Infrastructure & Supabase
-7. Annotation Sync
-8. OCR & Document Scanning
-9. AI Provider Abstraction
-10. RAG Indexing
-11. AI Chat with RAG
-12. Sharing & Permissions
-13. Public Link Sharing
-14. Realtime Annotations
-15. Realtime File Operations
-16. Presence & Activity
-17. Read Aloud
-18. Performance & Polish
-
-See `.kiro/specs/scholarmate/tasks.md` for detailed implementation plan.
-
-## 🧪 Testing
-
-### Backend Tests
-```bash
-cd backend
-uv run pytest
-```
-
-### Frontend Tests
-```bash
-cd frontend
-flutter test
-
-## 🚀 Deployment
-
-### Production Setup
-## VPS
-- **Frontend**: https://scholarmate.northsouth.app
-- **Backend**: https://api-scholarmate.northsouth.app
-
-### Quick Deploy
-# See DEPLOY_TO_RENDER.md for step-by-step guide
-git push origin main
-# Then follow Render Blueprint setup
-
-# Frontend auto-deploys to Vercel on push
-```
-
-### Deployment Guides
-- **DEPLOY_TO_RENDER.md** - Step-by-step backend deployment
-- **RENDER_QUICK_START.md** - Quick reference
-- **FULL_DEPLOYMENT_GUIDE.md** - Complete frontend + backend guide
-- **RENDER_CHECKLIST.md** - Deployment checklist
-
-## 📚 Documentation
-
-- **Requirements**: `.kiro/specs/scholarmate/requirements.md`
-- **Design**: `.kiro/specs/scholarmate/design.md`
-- **Tasks**: `.kiro/specs/scholarmate/tasks.md`
-- **API Docs**: 
-  - Local: `http://localhost:8000/docs`
-  - Production: `https://api-scholarmate.northsouth.app/docs`
-
-## 🔒 Security
-
-- All OAuth tokens encrypted at rest
-- Row Level Security (RLS) on Supabase
-- HTTPS-only communication
-- Least-privilege OAuth scopes
-- Audit logging for sensitive operations
-
-## 🤝 Contributing
-
-This project follows a spec-driven development approach. Please refer to the specification documents in `.kiro/specs/scholarmate/` before contributing.
-
-## 📄 License
-
-[Add your license here]
-
-## 🙏 Acknowledgments
-
-- Built with Flutter and FastAPI
-- Powered by Supabase and Google Drive
-- AI capabilities via OpenRouter and other providers
+Built with [Flutter](https://flutter.dev), [FastAPI](https://fastapi.tiangolo.com), [Supabase](https://supabase.com), [Pinecone](https://www.pinecone.io), [LangChain](https://www.langchain.com) and the [BAAI bge](https://huggingface.co/BAAI/bge-small-en-v1.5) embedding models.
